@@ -860,7 +860,7 @@ history.
 | A3 | Merged | `feature/AUTH-03-profile-trigger` | Migration `20260901000000_auth_profile_trigger.sql`. No `seed.sql` exists yet, so nothing to adjust. Tested via docker exec (no local psql). Not applied to hosted Supabase (needs approval). |
 | A4 | Merged | `feature/AUTH-04-proxy` | Checked on local Supabase via env override (`.env.local` points at HOSTED azjc... project: A5+ must do the same). `/login` was 404 (page lands in A8). Proxy sets `x-pathname` so `requireUser()` keeps `next`; always run through `getSafeNext`. C: switch `client.ts`/`server.ts` to `getSupabaseEnv()` and pass `setAll` headers. |
 | A5 | Merged | `feature/AUTH-06-auth-api` | Deviation: exported `toAuthUser` from `lib/supabase/auth.ts` (not on A5's file list) to avoid duplicating the mapper. Profile 404 on missing row stays until A11. Local-only checks: with confirmations on, Supabase hides duplicate emails, so EMAIL_EXISTS would not fire. |
-| A6 | Not started | | |
+| A6 | In review | `fix/AUTH-07-auth-context` | `signIn`/`signUp`/`signOut` go through `/api/auth/*` and throw `AuthRequestError` (exported, carries `code`). `signOut` clears state first, so only another tab's sign-out triggers the `/login` redirect. Not browser-tested: no `/login` page until A8, so the two-tab sign-out check is pending. `tsc` shows the same 6 errors with or without this change (Card, Modal, design-tokens). |
 | A7 | Not started | | |
 | A8 | Not started | | |
 | A9 | Not started | | |

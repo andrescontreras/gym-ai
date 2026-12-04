@@ -1,94 +1,165 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
-import { User } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { mapUserProfileRow } from '@/lib/supabase/profile';
-import type { UserProfile } from '@/types';
+import { authErrorCodes } from '@/lib/validation/auth';
+import type { AuthErrorCode, AuthSuccessResponse, AuthUser, UserProfile } from '@/types';
+
+type ProfileResponse = UserProfile & { emailVerified: boolean };
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   profile: UserProfile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<AuthSuccessResponse>;
+  signUp: (email: string, password: string, name?: string) => Promise<AuthSuccessResponse>;
   signOut: () => Promise<void>;
+}
+
+export class AuthRequestError extends Error {
+  readonly code: AuthErrorCode;
+
+  constructor(code: AuthErrorCode) {
+    super(code);
+    this.name = 'AuthRequestError';
+    this.code = code;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function toAuthErrorCode(data: unknown): AuthErrorCode {
+  const code = isRecord(data) ? data.code : undefined;
+  return authErrorCodes.find((known) => known === code) ?? 'UNKNOWN_ERROR';
+}
+
+function isAuthSuccess(data: unknown): data is AuthSuccessResponse {
+  return isRecord(data) && data.success === true && isRecord(data.user);
+}
+
+async function postAuth(path: string, body?: unknown): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new AuthRequestError('NETWORK_ERROR');
+  }
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new AuthRequestError(toAuthErrorCode(data));
+  return data;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const userRef = useRef<AuthUser | null>(null);
 
-  useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      } else {
-        setProfile(null);
-        setLoading(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+  const applySession = useCallback((nextUser: AuthUser | null, nextProfile: UserProfile | null) => {
+    userRef.current = nextUser;
+    setUser(nextUser);
+    setProfile(nextProfile);
   }, []);
 
-  async function fetchProfile(userId: string) {
-    const { data } = await supabase
-      .from('user_profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
-    setProfile(data ? mapUserProfileRow(data) : null);
-    setLoading(false);
-  }
-
-  async function signIn(email: string, password: string) {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-  }
-
-  async function signUp(email: string, password: string, name: string) {
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) throw error;
-    if (data.user) {
-      // Create user profile
-      await supabase.from('user_profiles').insert({
-        id: data.user.id,
-        email,
-        name,
-        experience_level: 'beginner',
-      });
+  const loadProfile = useCallback(async () => {
+    try {
+      const response = await fetch('/api/profile');
+      if (!response.ok) {
+        applySession(null, null);
+        return;
+      }
+      const { emailVerified, ...profileData }: ProfileResponse = await response.json();
+      applySession(
+        {
+          id: profileData.id,
+          email: profileData.email,
+          name: profileData.name,
+          createdAt: profileData.createdAt,
+          emailVerified,
+        },
+        profileData
+      );
+    } catch {
+      applySession(null, null);
     }
-  }
+  }, [applySession]);
 
-  async function signOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-  }
+  useEffect(() => {
+    let active = true;
 
-  return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut }}>
-      {children}
-    </AuthContext.Provider>
+    async function loadInitialSession() {
+      const { data, error } = await supabase.auth.getUser();
+      if (!active) return;
+      if (error || !data.user) {
+        applySession(null, null);
+      } else {
+        await loadProfile();
+      }
+      if (active) setLoading(false);
+    }
+    void loadInitialSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== 'SIGNED_OUT' || userRef.current === null) return;
+      applySession(null, null);
+      router.replace('/login');
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase, router, applySession, loadProfile]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const data = await postAuth('/api/auth/login', { email, password });
+      if (!isAuthSuccess(data)) throw new AuthRequestError('UNKNOWN_ERROR');
+      await loadProfile();
+      router.refresh();
+      return data;
+    },
+    [loadProfile, router]
   );
+
+  const signUp = useCallback(
+    async (email: string, password: string, name?: string) => {
+      const data = await postAuth('/api/auth/signup', { email, password, name });
+      if (!isAuthSuccess(data)) throw new AuthRequestError('UNKNOWN_ERROR');
+      await loadProfile();
+      router.refresh();
+      return data;
+    },
+    [loadProfile, router]
+  );
+
+  const signOut = useCallback(async () => {
+    await postAuth('/api/auth/logout');
+    applySession(null, null);
+    await supabase.auth.signOut({ scope: 'local' });
+    router.refresh();
+  }, [applySession, supabase, router]);
+
+  const value = useMemo(
+    () => ({ user, profile, loading, signIn, signUp, signOut }),
+    [user, profile, loading, signIn, signUp, signOut]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuthContext() {
