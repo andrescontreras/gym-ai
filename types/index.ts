@@ -391,11 +391,29 @@ export type TrainingSafetyViolation =
       sessionDate: string;
       gapHours: number;
       message: string;
+    }
+  | {
+      code: 'invalid_equipment' | 'unavailable_equipment' | 'ambiguous_exercise';
+      exerciseId?: string;
+      weekNumber?: number;
+      sessionDate?: string;
+      equipment?: string;
+      message: string;
+    }
+  | {
+      code: 'split_conflict' | 'invalid_split_input';
+      message: string;
     };
 
 export interface TrainingSafetyValidationResult {
   ok: boolean;
   violations: TrainingSafetyViolation[];
+}
+
+export type RecommendedSplit = Exclude<PreferredSplit, 'no_preference'> | 'ppl_upper_lower';
+
+export interface SplitResolution extends TrainingSafetyValidationResult {
+  recommendedSplit: RecommendedSplit | null;
 }
 
 export type BodyMapProps =
