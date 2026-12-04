@@ -347,6 +347,17 @@ pattern mapping remains pending product approval (TEAM-IMPLEMENTATION-PLAN.md Q1
 - 5 days: PPL plus Upper/Lower.
 - 6 days: Push/Pull/Legs twice weekly.
 
+`resolveSplit` reports a soft conflict for PPL at two or three days and recommends full body;
+the user may retain their preference. No conflict result establishes that an actual schedule
+meets recovery requirements. The §14.1 three-day PPL "ok" example in the team plan conflicts
+with this specification and `DOMAIN-RULES.md` §2.3.
+
+`validateEquipment` requires a resolved list of individually confirmed equipment, including
+accessories. Presets and `full_gym` alone are not expanded into available items; unknown or
+missing exercise requirements and missing or ambiguous catalog entries fail validation.
+The injury-to-pattern validator remains blocked on Q1 and isolation classification (Q2).
+These checks are not integrated into generation and do not establish overall plan safety.
+
 **Volume**
 
 | Experience | Weekly sets per muscle group |
