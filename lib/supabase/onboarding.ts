@@ -1,29 +1,43 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { OnboardingSchema } from '@/lib/validation/onboarding';
+import { OnboardingDraftSchema, OnboardingSchema } from '@/lib/validation/onboarding';
 import { mapUserProfileRow } from '@/lib/supabase/profile';
-import type { Database, OnboardingData, UserProfile } from '@/types';
+import { resolveSplit } from '@/lib/training/safety-validators';
+import type { Database, OnboardingDraft, UserProfile } from '@/types';
 
-// S6 seam; completion semantics land in RB-04 after the RB-01 contract.
-export function isOnboardingComplete(_profile: UserProfile): boolean {
-  throw new Error('Not implemented');
+export function isOnboardingComplete(profile: UserProfile): boolean {
+  if (profile.onboarding?.workingCopy) return false;
+  const parsed = OnboardingSchema.safeParse(profile.onboarding);
+  if (!parsed.success || !parsed.data.reviewConfirmedAt) return false;
+  const split = resolveSplit(parsed.data.availability.daysPerWeek, parsed.data.preferredSplit);
+  return split.ok || parsed.data.splitConflictAcknowledged === true;
 }
 
 export async function updateOnboarding(
   supabase: SupabaseClient<Database>,
   userId: string,
-  onboardingData: OnboardingData
+  onboardingData: OnboardingDraft,
+  expectedUpdatedAt?: string
 ): Promise<UserProfile> {
-  const onboarding = OnboardingSchema.parse(onboardingData);
-  const { data, error } = await supabase
+  const onboarding = OnboardingDraftSchema.parse(onboardingData);
+  if (onboarding.reviewConfirmedAt) {
+    if (onboarding.workingCopy) throw new Error('Review cannot be confirmed while edits are in progress.');
+    const complete = OnboardingSchema.parse(onboarding);
+    if (!resolveSplit(complete.availability.daysPerWeek, complete.preferredSplit).ok &&
+        !complete.splitConflictAcknowledged) {
+      throw new Error('Resolve the split conflict before confirming onboarding.');
+    }
+  }
+  let query = supabase
     .from('user_profiles')
     .update({
       onboarding,
-      experience_level: onboarding.experienceLevel,
-      injuries: onboarding.injuries,
+      ...(onboarding.experienceLevel && { experience_level: onboarding.experienceLevel }),
+      ...(onboarding.injuries && { injuries: onboarding.injuries }),
     })
-    .eq('id', userId)
-    .select('*')
-    .single();
+    .eq('id', userId);
+
+  if (expectedUpdatedAt) query = query.eq('updated_at', expectedUpdatedAt);
+  const { data, error } = await query.select('*').single();
 
   if (error) {
     console.error('Error updating onboarding data:', error.message);

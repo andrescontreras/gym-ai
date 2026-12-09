@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { OnboardingData } from '@/types';
+import type { OnboardingData, OnboardingDraft, OnboardingWorkingCopy } from '@/types';
 
-export const OnboardingSchema: z.ZodType<OnboardingData> = z
+export const OnboardingSchema = z
   .object({
     version: z.literal(2),
     goal: z.enum(['hypertrophy', 'fat_loss', 'endurance']),
@@ -111,5 +111,39 @@ export const OnboardingSchema: z.ZodType<OnboardingData> = z
       })
       .strict()
       .optional(),
+    splitConflictAcknowledged: z.boolean().optional(),
+    reviewConfirmedAt: z.iso.datetime().optional(),
   })
-  .strict();
+  .strict() satisfies z.ZodType<OnboardingData>;
+
+export const OnboardingWorkingCopySchema = z.object({
+  step: z.number().int().min(0).max(8),
+  values: z.object({
+    version: z.literal(2),
+    goal: OnboardingSchema.shape.goal.optional(),
+    experienceLevel: OnboardingSchema.shape.experienceLevel.optional(),
+    biometrics: OnboardingSchema.shape.biometrics.partial().extend({
+      age: z.number().optional(),
+      heightCm: z.number().optional(),
+      bodyweight: z.number().optional(),
+      sex: z.string().max(40).optional(),
+    }).optional(),
+    injuries: OnboardingSchema.shape.injuries.optional(),
+    availability: OnboardingSchema.shape.availability.partial().optional(),
+    equipment: z.object({
+      preset: z.enum(['commercial', 'home', 'bodyweight']).optional(),
+      items: z.array(z.enum(['full_gym', 'dumbbells', 'barbell', 'kettlebells', 'resistance_bands', 'bodyweight', 'machines', 'cables'])).optional(),
+    }).strict().optional(),
+    preferredSplit: OnboardingSchema.shape.preferredSplit.optional(),
+    knownLifts: z.object({
+      squat: z.object({ weight: z.number().optional(), reps: z.number().optional() }).strict().optional(),
+      bench: z.object({ weight: z.number().optional(), reps: z.number().optional() }).strict().optional(),
+      deadlift: z.object({ weight: z.number().optional(), reps: z.number().optional() }).strict().optional(),
+    }).strict().optional(),
+  }).strict(),
+  unconfirmedZones: z.array(z.enum(['neck', 'shoulder', 'elbow', 'wrist', 'lower_back', 'hip', 'knee', 'ankle'])),
+}).strict() satisfies z.ZodType<OnboardingWorkingCopy>;
+
+export const OnboardingDraftSchema = OnboardingSchema
+  .partial()
+  .extend({ version: z.literal(2), workingCopy: OnboardingWorkingCopySchema.optional() }) satisfies z.ZodType<OnboardingDraft>;

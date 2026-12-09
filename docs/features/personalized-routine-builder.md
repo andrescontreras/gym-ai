@@ -250,11 +250,11 @@ The prototype invokes `/api/suggest-alternative`; Gym AI must use its existing t
 
 - Operations: Read and update.
 - Columns: `id`, `experience_level`, `injuries`, `preferences`, `onboarding`.
-- `onboarding` stores the complete, versioned `OnboardingData` v2 snapshot as the canonical onboarding record.
+- `onboarding` stores a versioned v2 draft or complete `OnboardingData` snapshot as the canonical onboarding record.
 - `experience_level` and `injuries` mirror `onboarding.experienceLevel` and `onboarding.injuries` for existing profile consumers.
 - Goal, biometrics, availability, equipment, preferred split, and known lifts are stored in the `onboarding` JSONB snapshot. `preferences` remains for durable user preferences outside this submission.
 - No schema migration is required for RB-01. Any update must write the snapshot and its mirrors atomically.
-- A saved draft is not completion. RB-04 must define a durable indication that the user confirmed review, and `isOnboardingComplete` must require that indication and a valid v2 snapshot. Neither the indication nor persistence is implemented by RB-01.
+- Completed steps and an in-progress working copy are saved through `updateOnboarding`. The working copy preserves partial edits without overwriting the validated snapshot or profile mirrors. Wizard saves check the profile's `updated_at` to avoid overwriting concurrent profile changes. Unsaved changes warn before leaving, and failed saves can be retried. Review confirmation is recorded as `reviewConfirmedAt`. `isOnboardingComplete` requires a valid complete v2 snapshot and confirmation, plus an explicit choice when the preferred split conflicts with availability; an in-progress working copy is never complete.
 
 ### Onboarding contract (v2)
 
@@ -272,6 +272,9 @@ The canonical shape is `OnboardingData` in `types/index.ts`, validated by
 | `equipment` | An equipment item list and optional `commercial`, `home`, or `bodyweight` preset; at least one preset or item is required. |
 | `preferredSplit` | `full_body`, `upper_lower`, `ppl`, or `no_preference`; the generator may override it for recovery. |
 | `knownLifts` | Optional squat, bench, and deadlift best sets (`weight` × `reps`); omitted or empty means the user does not know their 1RM. Best sets are converted using Epley as described in `WIREFRAME-BRIEF.md` §3.1. |
+| `splitConflictAcknowledged` | Records an explicit choice to keep a conflicting preference; choosing the recommendation changes the preferred split. |
+| `reviewConfirmedAt` | UTC ISO timestamp recorded only after the user confirms a complete review. |
+| `workingCopy` | Optional in-progress form values, current step and injury-severity selections; removed when the complete review is confirmed. |
 
 Height is normalized to centimeters; bodyweight and best-set weights use `biometrics.units`.
 The wireframe does not define allowed sex values or whether the field is required, so the
