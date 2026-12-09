@@ -220,7 +220,7 @@ export interface UserProfile {
     avoidedExercises?: string[];
     goals?: Goal[];
   };
-  onboarding?: OnboardingData;
+  onboarding?: OnboardingDraft;
   units: 'kg' | 'lb';
   createdAt: string;
   updatedAt: string;
@@ -321,7 +321,30 @@ export interface OnboardingData {
   equipment: OnboardingEquipment;
   preferredSplit: PreferredSplit;
   knownLifts?: Partial<Record<KnownLift, BestSet>>;
+  splitConflictAcknowledged?: boolean;
+  reviewConfirmedAt?: string;
 }
+
+export interface OnboardingWorkingCopy {
+  step: number;
+  values: {
+    version: 2;
+    goal?: OnboardingGoal;
+    experienceLevel?: UserProfile['experienceLevel'];
+    biometrics?: Partial<OnboardingBiometrics>;
+    injuries?: Injury[];
+    availability?: Partial<OnboardingAvailability>;
+    equipment?: Partial<OnboardingEquipment>;
+    preferredSplit?: PreferredSplit;
+    knownLifts?: Partial<Record<KnownLift, Partial<BestSet>>>;
+  };
+  unconfirmedZones: InjuryZone[];
+}
+
+export type OnboardingDraft = Partial<Omit<OnboardingData, 'version'>> & {
+  version: 2;
+  workingCopy?: OnboardingWorkingCopy;
+};
 
 export interface WorkoutPlan {
   id: string;
@@ -479,7 +502,7 @@ type UserProfileRow = {
   experience_level: UserProfile['experienceLevel'];
   injuries: Injury[] | null;
   preferences: UserProfile['preferences'] | null;
-  onboarding: OnboardingData | null;
+  onboarding: OnboardingDraft | null;
   units: UserProfile['units'];
   created_at: string;
   updated_at: string;
