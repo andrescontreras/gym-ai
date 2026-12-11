@@ -329,7 +329,9 @@ a short demo plan; the recommended hypertrophy duration remains 8–12 weeks.
 
 S5 props live in `types/index.ts`: `BodyMapProps` uses selection mode with selected zone IDs and
 a toggle callback, or heatmap mode with values keyed by zone ID. Zone names remain subject to
-S0-C3 approval; heatmap units and color scale are consumer presentation decisions.
+S0-C3 approval. The body map displays finite heatmap values on a relative min-to-max color scale,
+with missing values in gray and the numeric values in a text list; consumers supply their units
+and should not compare colors across maps with different ranges.
 `VolumeVsCapChartProps` takes `WeeklyVolume`, the experience cap range, and `isDeloadWeek`;
 the bars and caps count sets, not tonnage. Components arrive in RB-05/RB-09.
 

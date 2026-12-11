@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthContext } from '@/contexts/AuthContext';
+import { BodyMap } from '@/components/body-map/BodyMap';
 import { Button, Input } from '@/components/shared';
 import { EQUIPMENT_TYPES, INJURY_ZONES } from '@/lib/constants';
 import { createClient } from '@/lib/supabase/client';
@@ -16,16 +17,6 @@ const titles = ['Goal', 'Experience', 'Biometrics', 'Injuries', 'Availability', 
 const fields = ['goal', 'experienceLevel', 'biometrics', 'injuries', 'availability', 'equipment', 'preferredSplit', 'knownLifts'] as const;
 const labels = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 const numberInput = { setValueAs: (value: string) => value === '' ? undefined : Number(value) };
-const zonePositions: Record<InjuryZone, { left: string; top: string }> = {
-  neck: { left: '50%', top: '15%' },
-  shoulder: { left: '30%', top: '25%' },
-  elbow: { left: '23%', top: '34%' },
-  wrist: { left: '18%', top: '43%' },
-  lower_back: { left: '50%', top: '45%' },
-  hip: { left: '39%', top: '55%' },
-  knee: { left: '39%', top: '72%' },
-  ankle: { left: '39%', top: '91%' },
-};
 
 function firstIncomplete(draft: OnboardingDraft) {
   const index = fields.findIndex((field) => field === 'knownLifts'
@@ -279,11 +270,17 @@ function StepContent({ step, unconfirmedZones, setUnconfirmedZones }: { step: nu
   const injuries = useWatch({ control, name: 'injuries' }) ?? [];
   const items = useWatch({ control, name: 'equipment.items' }) ?? [];
   const lifts = useWatch({ control, name: 'knownLifts' }) ?? {};
-  const [side, setSide] = useState<'front' | 'back'>('front');
+  const [editingZone, setEditingZone] = useState<InjuryZone | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (editingZone && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [editingZone]);
 
   function toggleInjury(zone: InjuryZone, checked: boolean) {
     setValue('injuries', checked ? [...injuries, { zone, severity: 'mild' }] : injuries.filter((injury) => injury.zone !== zone));
     setUnconfirmedZones(checked ? [...unconfirmedZones, zone] : unconfirmedZones.filter((entry) => entry !== zone));
+    if (checked) setEditingZone(zone);
   }
   function changeInjury(zone: InjuryZone, patch: Partial<Injury>) {
     setValue('injuries', injuries.map((injury) => injury.zone === zone ? { ...injury, ...patch } : injury));
@@ -304,28 +301,28 @@ function StepContent({ step, unconfirmedZones, setUnconfirmedZones }: { step: nu
   </div>;
   if (step === 3) return <div className="space-y-4">
     <p>Select any affected areas. The injury-to-movement mapping is awaiting approval; these answers do not yet enable safe routine generation.</p>
-    <div className="flex gap-2"><Button type="button" aria-pressed={side === 'front'} style={side === 'front' ? { color: 'var(--primary-foreground)' } : undefined} variant={side === 'front' ? 'primary' : 'secondary'} onClick={() => setSide('front')}>Front</Button><Button type="button" aria-pressed={side === 'back'} style={side === 'back' ? { color: 'var(--primary-foreground)' } : undefined} variant={side === 'back' ? 'primary' : 'secondary'} onClick={() => setSide('back')}>Back</Button></div>
-    <div className="relative mx-auto h-96 w-56" aria-label={`${labels(side)} injury map`}>
-      <svg aria-hidden="true" viewBox="0 0 224 384" className="h-full w-full" fill="#cbd5e1">
-        <circle cx="112" cy="27" r="20" />
-        <path d="M101 48h22l5 14 29 9 14 26 15 64-14 4-20-54-4 44 14 48-15 58-5 80-19 1-8-83-3-39-3 39-8 83-19-1-5-80-15-58 14-48-4-44-20 54-14-4 15-64 14-26 29-9z" />
-      </svg>
-      {INJURY_ZONES.filter((zone) => side === 'back' || zone !== 'lower_back').map((zone) => <button
-        key={zone}
-        type="button"
-        aria-label={`${labels(zone)}${injuries.some((injury) => injury.zone === zone) ? ', selected' : ''}`}
-        aria-pressed={injuries.some((injury) => injury.zone === zone)}
-        onClick={() => toggleInjury(zone, !injuries.some((injury) => injury.zone === zone))}
-        className="absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
-        style={zonePositions[zone]}
-      ><span className="h-5 w-5 rounded-full" style={{ backgroundColor: injuries.some((injury) => injury.zone === zone) ? '#1d4ed8' : '#fff', border: '2px solid #0f172a' }} /></button>)}
-    </div>
-    <p className="text-sm">Select a marker on the {side} or use the area list below.</p>
-    <div className="grid gap-3 sm:grid-cols-2">{INJURY_ZONES.filter((zone) => side === 'back' || zone !== 'lower_back').map((zone) => {
+    <BodyMap mode="selection" selectedZones={injuries.map((injury) => injury.zone)} onToggleZone={(zone) => {
+      const knownZone = INJURY_ZONES.find((entry) => entry === zone);
+      if (knownZone) toggleInjury(knownZone, !injuries.some((injury) => injury.zone === knownZone));
+    }} />
+    <p className="text-sm">Select a marker or use the area list below. Select an existing area again to remove it.</p>
+    <div className="grid gap-3 sm:grid-cols-2">{INJURY_ZONES.map((zone) => {
       const injury = injuries.find((entry) => entry.zone === zone);
-      return <div key={zone} className="rounded border border-outline p-3"><label className="flex min-h-12 items-center gap-3"><input type="checkbox" checked={Boolean(injury)} onChange={(event) => toggleInjury(zone, event.target.checked)} />{labels(zone)}</label>{injury && <div className="space-y-2"><label>Severity<select className="block min-h-12 w-full rounded border border-outline p-2" value={unconfirmedZones.includes(zone) ? '' : injury.severity} onChange={(event) => { const severity = event.target.value; if (severity === 'mild' || severity === 'moderate' || severity === 'severe') { changeInjury(zone, { severity }); setUnconfirmedZones(unconfirmedZones.filter((entry) => entry !== zone)); } }}><option value="" disabled>Choose severity</option><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select></label><label>Notes (optional)<Input aria-label={`${labels(zone)} notes`} maxLength={500} value={injury.notes ?? ''} onChange={(event) => changeInjury(zone, { notes: event.target.value })} /></label></div>}</div>;
+      return <div key={zone} className="rounded border border-outline p-3"><label className="flex min-h-12 items-center gap-3"><input type="checkbox" checked={Boolean(injury)} onChange={(event) => toggleInjury(zone, event.target.checked)} />{labels(zone)}</label>{injury && <div className="flex items-center justify-between gap-2"><span>{unconfirmedZones.includes(zone) ? 'Severity required' : labels(injury.severity)}</span><Button type="button" variant="secondary" onClick={() => setEditingZone(zone)}>Edit<span className="sr-only"> {labels(zone)}</span></Button></div>}</div>;
     })}</div>
     {injuries.length === 0 && <p>No selected areas means no injuries reported.</p>}
+    {editingZone && (() => {
+      const injury = injuries.find((entry) => entry.zone === editingZone);
+      if (!injury) return null;
+      return <dialog ref={dialog} onClose={() => setEditingZone(null)} aria-labelledby="injury-sheet-title" className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90vh] w-full max-w-none overflow-y-auto rounded-t-xl border border-outline bg-background p-5 text-foreground shadow-xl backdrop:bg-black/50 sm:inset-0 sm:m-auto sm:max-w-md sm:rounded-xl">
+        <h2 id="injury-sheet-title" className="text-xl font-semibold">{labels(editingZone)} severity</h2>
+        <div className="mt-4 space-y-4">
+          <label>Severity<select autoFocus className="block min-h-12 w-full rounded border border-outline bg-background p-2" value={unconfirmedZones.includes(editingZone) ? '' : injury.severity} onChange={(event) => { const severity = event.target.value; if (severity === 'mild' || severity === 'moderate' || severity === 'severe') { changeInjury(editingZone, { severity }); setUnconfirmedZones(unconfirmedZones.filter((entry) => entry !== editingZone)); } }}><option value="" disabled>Choose severity</option><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select></label>
+          <label>Notes (optional)<Input aria-label={`${labels(editingZone)} notes`} maxLength={500} value={injury.notes ?? ''} onChange={(event) => changeInjury(editingZone, { notes: event.target.value })} /></label>
+          <Button type="button" variant="secondary" onClick={() => dialog.current?.close()}>Done</Button>
+        </div>
+      </dialog>;
+    })()}
   </div>;
   if (step === 4) return <div className="grid gap-4 sm:grid-cols-2">
     <label>Days per week<select className="block min-h-12 w-full rounded border border-outline p-2" {...register('availability.daysPerWeek', numberInput)}><option value="" disabled>Choose days</option>{[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
