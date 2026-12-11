@@ -1,6 +1,14 @@
 import type { ZodType } from 'zod';
 
 // Shared types
+export type RoutineGenerationStatus = 'generating' | 'retrying' | 'error';
+
+export interface RoutineGenerationScreenProps {
+  status: RoutineGenerationStatus;
+  onRetry: () => void;
+  onReturn: () => void;
+}
+
 export type AIGenerationFallbackReason =
   | 'missing_api_key'
   | 'provider_error'

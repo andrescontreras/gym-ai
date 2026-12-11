@@ -138,6 +138,11 @@ Export and coach chat are out of MVP scope.
 - Success: transition to routine dashboard.
 - Error: replace simulated progress with a clear retry and return action.
 
+`RoutineGenerationScreen` is presentation-only until generation is integrated. Its
+caller supplies `generating`, `retrying`, or `error` and handles retry and return;
+the timed percentages are illustrative, not backend progress. The error state
+uses fixed copy and never accepts raw provider output.
+
 **Routine dashboard**
 
 - Default: first routine day selected.
