@@ -21,7 +21,7 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
         {label && (
           <label htmlFor={inputId} className="block text-sm font-medium text-on-surface">
             {label}
-            {required && <span className="text-error ml-1">*</span>}
+            {required && <span aria-hidden className="text-error ml-1">*</span>}
           </label>
         )}
 
