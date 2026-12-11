@@ -35,3 +35,23 @@ export async function getUserProfile(
 
   return data ? mapUserProfileRow(data) : null;
 }
+
+export async function updateUserProfile(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  changes: Pick<Database['public']['Tables']['user_profiles']['Update'], 'name' | 'units'>
+): Promise<UserProfile | null> {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .update(changes)
+    .eq('id', userId)
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error updating user profile:', error.message);
+    return null;
+  }
+
+  return data ? mapUserProfileRow(data) : null;
+}
