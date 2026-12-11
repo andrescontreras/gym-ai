@@ -40,7 +40,7 @@ function isAuthSuccess(data: unknown): data is AuthSuccessResponse {
   return isRecord(data) && data.success === true && isRecord(data.user);
 }
 
-async function postAuth(path: string, body?: unknown): Promise<unknown> {
+export async function postAuth(path: string, body?: unknown): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(path, {
