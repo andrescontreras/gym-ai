@@ -145,10 +145,13 @@ uses fixed copy and never accepts raw provider output.
 
 **Routine dashboard**
 
-- Default: first routine day selected.
-- Day selected: shows session focus, estimated duration, protocols, exercises, and volume.
-- Exercise edited: updates the selected exercise while preserving its prescription unless the replacement provides one.
-- Empty: full-width **Create your routine** action when no active plan exists.
+- Saved routines are listed for the authenticated user; the plan detail defaults to the first
+  planned day of the first week and allows week/day selection.
+- Day selected: shows stored session and exercise prescriptions and explanations. Exercise names
+  and muscle-specific weekly volume remain unavailable until the catalog query is integrated.
+- Plans and rationales are presented as stored content, not as newly generated or safety-validated
+  recommendations. Generation, regeneration and plan-level substitutions are not available here.
+- Empty: explains that no saved routine exists and generation is not yet available.
 
 **Active workout**
 

@@ -1,1 +1,34 @@
-{}
+{
+  "listTitle": "Rutinas guardadas",
+  "savedDescription": "Consulta las rutinas guardadas en tu cuenta.",
+  "noPlans": "Aún no tienes rutinas guardadas. La generación de rutinas todavía no está disponible.",
+  "duration": "{count, plural, one {# semana} other {# semanas}}",
+  "loading": "Cargando rutinas guardadas...",
+  "loadError": "No se pudieron cargar tus rutinas guardadas.",
+  "retry": "Reintentar",
+  "notFound": "No se encontró la rutina guardada",
+  "backToPlans": "Volver a rutinas guardadas",
+  "savedLabel": "Rutina guardada",
+  "safetyNotice": "Este es un plan guardado, no una recomendación recién generada ni validada por seguridad. La asignación de lesiones y la validación de rutinas aún no están disponibles.",
+  "whyPlan": "¿Por qué este plan?",
+  "storedRationale": "Esta explicación forma parte del plan guardado y no se ha verificado de forma independiente.",
+  "weekTitle": "Semana {number}",
+  "selectWeek": "Elegir semana",
+  "selectDay": "Elegir día",
+  "focus": {
+    "accumulation": "Acumulación",
+    "intensification": "Intensificación",
+    "deload": "Descarga"
+  },
+  "restDay": "Descanso",
+  "sessionDetail": "Detalle de la sesión",
+  "noSession": "No hay ninguna sesión planificada para este día.",
+  "catalogUnavailable": "Los nombres de los ejercicios no están disponibles hasta que se conecte el catálogo.",
+  "exerciseNumber": "Ejercicio {number}",
+  "exerciseId": "ID del ejercicio: {id}",
+  "prescription": "{sets} series × {reps} repeticiones · RIR {rir} · {rest} segundos de descanso",
+  "unknownWeight": "Peso inicial: sin especificar",
+  "weight": "Peso inicial: {weight} kg",
+  "volumeTitle": "Volumen semanal frente al límite",
+  "volumeUnavailable": "El volumen semanal por músculo no está disponible hasta que se conecten los datos del catálogo de ejercicios."
+}

@@ -1,1 +1,34 @@
-{}
+{
+  "listTitle": "Saved routines",
+  "savedDescription": "Review routines already saved to your account.",
+  "noPlans": "You have no saved routines yet. Routine generation is not available yet.",
+  "duration": "{count, plural, one {# week} other {# weeks}}",
+  "loading": "Loading saved routines...",
+  "loadError": "Your saved routines could not be loaded.",
+  "retry": "Try again",
+  "notFound": "Saved routine not found",
+  "backToPlans": "Back to saved routines",
+  "savedLabel": "Saved routine",
+  "safetyNotice": "This is a saved plan, not a newly generated or safety-validated recommendation. Injury mapping and routine validation are not yet available.",
+  "whyPlan": "Why this plan?",
+  "storedRationale": "This explanation is part of the saved plan and has not been independently verified.",
+  "weekTitle": "Week {number}",
+  "selectWeek": "Choose week",
+  "selectDay": "Choose day",
+  "focus": {
+    "accumulation": "Accumulation",
+    "intensification": "Intensification",
+    "deload": "Deload"
+  },
+  "restDay": "Rest",
+  "sessionDetail": "Session detail",
+  "noSession": "No session is planned for this day.",
+  "catalogUnavailable": "Exercise names are unavailable until the exercise catalog is connected.",
+  "exerciseNumber": "Exercise {number}",
+  "exerciseId": "Exercise ID: {id}",
+  "prescription": "{sets} sets × {reps} reps · RIR {rir} · {rest} seconds rest",
+  "unknownWeight": "Starting weight: not specified",
+  "weight": "Starting weight: {weight} kg",
+  "volumeTitle": "Weekly volume vs. cap",
+  "volumeUnavailable": "Muscle-specific weekly volume is unavailable until exercise catalog details are connected."
+}
