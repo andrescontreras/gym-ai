@@ -314,7 +314,7 @@ export const components = {
     borderRadius: borderRadius.lg,
     shadow: boxShadow.md,
     padding: spacing[6],
-    backgroundColor: colors.background.default,
+    backgroundColor: colors.surfaceContainer,
   },
 
   // Badge tokens

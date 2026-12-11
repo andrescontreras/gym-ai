@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
 interface ModalProps {
@@ -17,7 +17,7 @@ const sizeClasses = {
   full: 'w-full h-full',
 };
 
-export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
+const ModalRoot = React.forwardRef<HTMLDivElement, ModalProps>(
   (
     {
       isOpen,
@@ -111,7 +111,7 @@ export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
   }
 );
 
-Modal.displayName = 'Modal';
+ModalRoot.displayName = 'Modal';
 
 export const ModalBody = React.forwardRef<
   HTMLDivElement,
@@ -139,5 +139,7 @@ export const ModalFooter = React.forwardRef<
 
 ModalFooter.displayName = 'ModalFooter';
 
-Modal.Body = ModalBody;
-Modal.Footer = ModalFooter;
+export const Modal = Object.assign(ModalRoot, {
+  Body: ModalBody,
+  Footer: ModalFooter,
+});
